@@ -3,9 +3,15 @@
 //   GET  /api/saude
 //   GET  /api/eu       → { email, nome, foto, admin, acesso: 'liberado' | 'pedido' | 'fechado' }
 //   POST /api/pedir-acesso   → { acesso: 'pedido' }   (quem está fora da lista)
+//
+// Só admin (nunca mostra gasto de ninguém, só e-mails, pedidos e último uso):
+//   GET  /api/admin          → { admins, pessoas: [{ email, nome, adicionado_em, ultimo_acesso }], pedidos: [{ email, nome, pedido_em }] }
+//   POST /api/admin/liberar  { email }  → põe na allowlist (e tira da fila de pedidos)
+//   POST /api/admin/recusar  { email }  → tira da fila (a pessoa pode pedir de novo)
+//   POST /api/admin/remover  { email }  → tira da allowlist (os dados dela ficam, só o acesso some)
 import { banco } from './banco.js';
 import { usuarioDoPedido } from './verificar-login.mjs';
-import { ehAdmin, normalizarEmail, situacao } from './acesso.js';
+import { admins, ehAdmin, emailValido, normalizarEmail, situacao } from './acesso.js';
 
 const APP = () => process.env.EOPIX_ORIGEM || 'https://eopix-fabio-araujo.vercel.app';
 const BYTES_JSON = 64 * 1024;
@@ -81,7 +87,51 @@ const ROTAS = {
     );
     responder(res, 200, { acesso: 'pedido' });
   },
+
+  'GET admin': async (_req, res, db, eu) => {
+    exigirAdmin(eu);
+    const [pessoas, pedidos] = await Promise.all([
+      db.query(
+        `SELECT a.email, u.nome, a.adicionado_em, u.ultimo_acesso
+           FROM allowlist a LEFT JOIN LATERAL (
+             SELECT nome, ultimo_acesso FROM usuarios WHERE email = a.email ORDER BY ultimo_acesso DESC LIMIT 1
+           ) u ON true
+          ORDER BY a.adicionado_em DESC`,
+      ),
+      db.query('SELECT email, nome, pedido_em FROM pedidos_acesso ORDER BY pedido_em'),
+    ]);
+    responder(res, 200, { admins: [...admins()], pessoas: pessoas.rows, pedidos: pedidos.rows });
+  },
+  'POST admin/liberar': async (req, res, db, eu) => {
+    exigirAdmin(eu);
+    const email = await emailDoCorpo(req);
+    await db.query('INSERT INTO allowlist (email) VALUES ($1) ON CONFLICT (email) DO NOTHING', [email]);
+    await db.query('DELETE FROM pedidos_acesso WHERE email = $1', [email]);
+    responder(res, 200, { ok: true });
+  },
+  'POST admin/recusar': async (req, res, db, eu) => {
+    exigirAdmin(eu);
+    await db.query('DELETE FROM pedidos_acesso WHERE email = $1', [await emailDoCorpo(req)]);
+    responder(res, 200, { ok: true });
+  },
+  'POST admin/remover': async (req, res, db, eu) => {
+    exigirAdmin(eu);
+    const email = await emailDoCorpo(req);
+    if (ehAdmin(email)) throw new Erro(409, 'admin sai pela variável EOPIX_ADMINS, não por aqui');
+    await db.query('DELETE FROM allowlist WHERE email = $1', [email]);
+    responder(res, 200, { ok: true });
+  },
 };
+
+function exigirAdmin(eu) {
+  if (!eu.admin) throw new Erro(403, 'só o admin');
+}
+
+async function emailDoCorpo(req) {
+  const { email } = await lerJson(req);
+  if (!emailValido(email)) throw new Erro(400, 'e-mail inválido');
+  return normalizarEmail(email);
+}
 
 /** Para as rotas do app em si: só quem está liberado passa. */
 export function exigirLiberado(eu) {
