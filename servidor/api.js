@@ -1,0 +1,95 @@
+// API do eopix. Toda rota (menos /saude) exige o token do login com Google da vitrine.
+//
+//   GET  /api/saude
+//   GET  /api/eu       → { email, nome, foto, admin, acesso: 'liberado' | 'pedido' | 'fechado' }
+import { banco } from './banco.js';
+import { usuarioDoPedido } from './verificar-login.mjs';
+import { ehAdmin, normalizarEmail, situacao } from './acesso.js';
+
+const APP = () => process.env.EOPIX_ORIGEM || 'https://eopix-fabio-araujo.vercel.app';
+const BYTES_JSON = 64 * 1024;
+
+export class Erro extends Error {
+  constructor(status, msg) { super(msg); this.status = status; }
+}
+
+export function responder(res, status, corpo) {
+  res.statusCode = status;
+  res.setHeader('cache-control', 'no-store');
+  res.setHeader('content-type', 'application/json; charset=utf-8');
+  res.end(JSON.stringify(corpo));
+}
+
+export async function lerJson(req) {
+  const partes = [];
+  let total = 0;
+  for await (const p of req) {
+    total += p.length;
+    if (total > BYTES_JSON) throw new Erro(413, 'pedido grande demais');
+    partes.push(p);
+  }
+  if (!total) return {};
+  try {
+    return JSON.parse(Buffer.concat(partes).toString('utf8'));
+  } catch {
+    throw new Erro(400, 'JSON inválido');
+  }
+}
+
+/** Quem está pedindo. Cria ou atualiza o registro e devolve a situação de acesso. */
+export async function pessoa(req, db) {
+  let u;
+  try {
+    u = await usuarioDoPedido(req.headers.authorization, APP());
+  } catch {
+    throw new Erro(401, 'entre com o Google');
+  }
+  const email = normalizarEmail(u.email);
+  const r = await db.query(
+    `INSERT INTO usuarios (sub, email, nome, foto) VALUES ($1, $2, $3, $4)
+     ON CONFLICT (sub) DO UPDATE SET email = EXCLUDED.email, nome = EXCLUDED.nome, foto = EXCLUDED.foto, ultimo_acesso = now()
+     RETURNING id`,
+    [u.sub, email, u.nome ?? null, u.foto ?? null],
+  );
+  const [lista, pedido] = await Promise.all([
+    db.query('SELECT 1 FROM allowlist WHERE email = $1', [email]),
+    db.query('SELECT 1 FROM pedidos_acesso WHERE email = $1', [email]),
+  ]);
+  const admin = ehAdmin(email);
+  return {
+    id: r.rows[0].id,
+    email,
+    nome: u.nome ?? null,
+    foto: u.foto ?? null,
+    admin,
+    acesso: situacao({ admin, naLista: !!lista.rows[0], pediu: !!pedido.rows[0] }),
+  };
+}
+
+const ROTAS = {
+  'GET eu': async (_req, res, _db, eu) => {
+    const { id: _id, ...publico } = eu;
+    responder(res, 200, publico);
+  },
+};
+
+export async function tratar(req, res) {
+  try {
+    const url = new URL(req.url, 'http://local');
+    const caminho = (url.searchParams.get('caminho') ?? url.pathname.replace(/^\/api\/?/, '')).replace(/^\/+|\/+$/g, '');
+    if (caminho === 'saude') {
+      let ok = false;
+      try { await (await banco()).query('SELECT 1'); ok = true; } catch {}
+      return responder(res, ok ? 200 : 503, { ok, banco: ok });
+    }
+    const rota = ROTAS[`${req.method} ${caminho}`];
+    if (!rota) throw new Erro(404, 'rota');
+    const db = await banco();
+    const eu = await pessoa(req, db);
+    return await rota(req, res, db, eu);
+  } catch (e) {
+    if (e instanceof Erro) return responder(res, e.status, { erro: e.message });
+    console.error(e);
+    return responder(res, 500, { erro: 'falha no servidor' });
+  }
+}
