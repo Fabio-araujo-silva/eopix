@@ -5,7 +5,7 @@
   "description": "Finanças por hábito: abra o app e veja se o pão de queijo da tarde cabe no seu dia.",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "node scripts/dev.mjs",
     "build": "tsc --noEmit && vite build",
     "test": "node --test --test-concurrency=1 \"test/*.test.mjs\""
   },
