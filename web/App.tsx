@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, ErroApi, login, type Eu } from './conta';
 import { Entrar, Fechado } from './telas/Entrada';
+import { Admin } from './telas/Admin';
 
 type Estado =
   | { tipo: 'carregando' }
@@ -36,6 +37,7 @@ export function App() {
 
   const { eu } = estado;
   if (eu.acesso !== 'liberado') return <Fechado eu={eu} aoPedir={(novo) => setEstado({ tipo: 'ok', eu: novo })} />;
+  if (location.pathname === '/admin' && eu.admin) return <Admin />;
 
   return (
     <main className="tela">
