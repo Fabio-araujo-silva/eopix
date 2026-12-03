@@ -4,6 +4,7 @@ import { Entrar, Fechado } from './telas/Entrada';
 import { Admin } from './telas/Admin';
 import { Privacidade } from './telas/Privacidade';
 import { Inicio } from './telas/Inicio';
+import { TelaCategorias } from './telas/TelaCategorias';
 
 type Estado =
   | { tipo: 'carregando' }
@@ -45,6 +46,7 @@ function Conta() {
   const { eu } = estado;
   if (eu.acesso !== 'liberado') return <Fechado eu={eu} aoPedir={(novo) => setEstado({ tipo: 'ok', eu: novo })} />;
   if (location.pathname === '/admin' && eu.admin) return <Admin />;
+  if (location.pathname === '/categorias') return <TelaCategorias />;
 
   return <Inicio eu={eu} aoSair={() => { login.sair(); setEstado({ tipo: 'sem-login' }); }} />;
 }
