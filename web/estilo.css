@@ -66,3 +66,7 @@ h2 { font-size: 15px; color: var(--apoio); font-weight: 600; margin: 0 0 8px; te
   min-height: 44px;
 }
 a.marca { color: inherit; text-decoration: none; }
+
+.texto h1 { font-size: 26px; letter-spacing: -0.02em; margin: 0 0 20px; }
+.texto h2 { margin-top: 24px; }
+.texto p { line-height: 1.6; margin: 0 0 12px; }

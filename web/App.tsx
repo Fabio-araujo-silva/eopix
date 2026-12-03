@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api, ErroApi, login, type Eu } from './conta';
 import { Entrar, Fechado } from './telas/Entrada';
 import { Admin } from './telas/Admin';
+import { Privacidade } from './telas/Privacidade';
 
 type Estado =
   | { tipo: 'carregando' }
@@ -10,6 +11,11 @@ type Estado =
   | { tipo: 'ok'; eu: Eu };
 
 export function App() {
+  if (location.pathname === '/privacidade') return <Privacidade />;
+  return <Conta />;
+}
+
+function Conta() {
   const [estado, setEstado] = useState<Estado>(() => (login.usuario() ? { tipo: 'carregando' } : { tipo: 'sem-login' }));
 
   useEffect(() => {
