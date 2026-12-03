@@ -10,38 +10,11 @@
 //   POST /api/admin/recusar  { email }  → tira da fila (a pessoa pode pedir de novo)
 //   POST /api/admin/remover  { email }  → tira da allowlist (os dados dela ficam, só o acesso some)
 import { banco } from './banco.js';
+import { Erro, casarRota, lerJson, responder } from './http.js';
 import { usuarioDoPedido } from './verificar-login.mjs';
 import { admins, ehAdmin, emailValido, normalizarEmail, situacao } from './acesso.js';
 
 const APP = () => process.env.EOPIX_ORIGEM || 'https://eopix-fabio-araujo.vercel.app';
-const BYTES_JSON = 64 * 1024;
-
-export class Erro extends Error {
-  constructor(status, msg) { super(msg); this.status = status; }
-}
-
-export function responder(res, status, corpo) {
-  res.statusCode = status;
-  res.setHeader('cache-control', 'no-store');
-  res.setHeader('content-type', 'application/json; charset=utf-8');
-  res.end(JSON.stringify(corpo));
-}
-
-export async function lerJson(req) {
-  const partes = [];
-  let total = 0;
-  for await (const p of req) {
-    total += p.length;
-    if (total > BYTES_JSON) throw new Erro(413, 'pedido grande demais');
-    partes.push(p);
-  }
-  if (!total) return {};
-  try {
-    return JSON.parse(Buffer.concat(partes).toString('utf8'));
-  } catch {
-    throw new Erro(400, 'JSON inválido');
-  }
-}
 
 /** Quem está pedindo. Cria ou atualiza o registro e devolve a situação de acesso. */
 export async function pessoa(req, db) {
@@ -149,11 +122,11 @@ export async function tratar(req, res) {
       try { await (await banco()).query('SELECT 1'); ok = true; } catch {}
       return responder(res, ok ? 200 : 503, { ok, banco: ok });
     }
-    const rota = ROTAS[`${req.method} ${caminho}`];
+    const rota = casarRota(ROTAS, req.method, caminho);
     if (!rota) throw new Erro(404, 'rota');
     const db = await banco();
     const eu = await pessoa(req, db);
-    return await rota(req, res, db, eu);
+    return await rota.fn(req, res, db, eu, rota.params, url.searchParams);
   } catch (e) {
     if (e instanceof Erro) return responder(res, e.status, { erro: e.message });
     console.error(e);
