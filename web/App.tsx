@@ -3,6 +3,7 @@ import { api, ErroApi, login, type Eu } from './conta';
 import { Entrar, Fechado } from './telas/Entrada';
 import { Admin } from './telas/Admin';
 import { Privacidade } from './telas/Privacidade';
+import { Inicio } from './telas/Inicio';
 
 type Estado =
   | { tipo: 'carregando' }
@@ -45,14 +46,5 @@ function Conta() {
   if (eu.acesso !== 'liberado') return <Fechado eu={eu} aoPedir={(novo) => setEstado({ tipo: 'ok', eu: novo })} />;
   if (location.pathname === '/admin' && eu.admin) return <Admin />;
 
-  return (
-    <main className="tela">
-      <header className="topo">
-        <span className="marca pequena">eopix</span>
-        {eu.admin && <a className="link" href="/admin">Admin</a>}
-      </header>
-      <p className="apoio">Oi, {eu.nome ?? eu.email}. O + chega na próxima versão.</p>
-      <button className="botao" onClick={() => { login.sair(); setEstado({ tipo: 'sem-login' }); }}>Sair</button>
-    </main>
-  );
+  return <Inicio eu={eu} aoSair={() => { login.sair(); setEstado({ tipo: 'sem-login' }); }} />;
 }

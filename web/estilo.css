@@ -70,3 +70,63 @@ a.marca { color: inherit; text-decoration: none; }
 .texto h1 { font-size: 26px; letter-spacing: -0.02em; margin: 0 0 20px; }
 .texto h2 { margin-top: 24px; }
 .texto p { line-height: 1.6; margin: 0 0 12px; }
+
+/* ---- início ---- */
+.com-botao { padding-bottom: 120px; }
+.link-botao { appearance: none; background: none; border: 0; padding: 0; font: inherit; font-size: 15px; color: var(--destaque); cursor: pointer; }
+.cartao { background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio); padding: 18px; margin-bottom: 28px; }
+.grande { font-size: 36px; font-weight: 700; letter-spacing: -0.02em; margin: 4px 0 10px; font-variant-numeric: tabular-nums; }
+.divisao { display: flex; gap: 18px; flex-wrap: wrap; font-size: 14px; font-variant-numeric: tabular-nums; }
+.soma { padding: 8px 0; border-bottom: 1px solid var(--borda); }
+.linha-soma { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; }
+.linha-soma.sub { color: var(--apoio); font-size: 14px; padding: 4px 0 0 14px; }
+.vazio { text-align: center; padding: 32px 0; }
+.item {
+  display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 12px;
+  background: none; border: 0; border-bottom: 1px solid var(--borda); color: inherit; font: inherit;
+  padding: 12px 0; text-align: left; cursor: pointer;
+}
+.item-texto { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.item-texto > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.item-valor { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mais {
+  position: fixed; right: max(20px, calc(50vw - 220px)); bottom: max(24px, env(safe-area-inset-bottom));
+  width: 64px; height: 64px; border-radius: 50%; border: 0;
+  background: var(--destaque); color: #0b1a10; font-size: 34px; font-weight: 500; line-height: 1;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.4); cursor: pointer;
+}
+.mais:disabled { opacity: 0.5; }
+.aviso-flutuante {
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: max(100px, calc(env(safe-area-inset-bottom) + 100px));
+  background: var(--texto); color: var(--fundo); padding: 12px 16px; border-radius: 12px;
+  display: flex; gap: 16px; align-items: center; font-size: 15px; max-width: calc(100vw - 32px);
+}
+.aviso-flutuante .link-botao { color: #1d6b37; font-weight: 700; }
+
+/* ---- folha do + ---- */
+.veu { position: fixed; inset: 0; background: rgb(0 0 0 / 0.55); display: flex; align-items: flex-end; justify-content: center; z-index: 10; }
+.folha {
+  width: 100%; max-width: 480px; max-height: 92dvh; overflow-y: auto;
+  background: var(--fundo); border: 1px solid var(--borda); border-bottom: 0; border-radius: 20px 20px 0 0;
+  padding: 16px 20px max(20px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 12px;
+}
+.folha-topo { display: flex; justify-content: space-between; align-items: center; }
+.valor {
+  font: inherit; font-size: 40px; font-weight: 700; letter-spacing: -0.02em; color: var(--texto);
+  background: none; border: 0; border-bottom: 2px solid var(--borda); padding: 6px 0; width: 100%;
+  font-variant-numeric: tabular-nums; outline: none;
+}
+.valor:focus { border-bottom-color: var(--destaque); }
+.rotulo { font-size: 14px; color: var(--apoio); margin-top: 4px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  appearance: none; font: inherit; font-size: 14px; color: var(--texto); cursor: pointer;
+  background: var(--superficie); border: 1px solid var(--borda); border-radius: 999px; padding: 8px 12px; min-height: 36px;
+}
+.chip.grupo { color: var(--apoio); }
+.chip.ativo { background: var(--destaque); color: #0b1a10; border-color: transparent; }
+.chip.tracejado { border-style: dashed; color: var(--destaque); background: none; }
+.nova-cat { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px dashed var(--borda); border-radius: var(--raio); }
+.botao.perigo { color: var(--perigo); background: none; }
+select.campo { appearance: auto; }
+input[type='datetime-local'].campo { color-scheme: dark; }
