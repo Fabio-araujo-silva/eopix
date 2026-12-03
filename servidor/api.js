@@ -2,6 +2,7 @@
 //
 //   GET  /api/saude
 //   GET  /api/eu       → { email, nome, foto, admin, acesso: 'liberado' | 'pedido' | 'fechado' }
+//   POST /api/pedir-acesso   → { acesso: 'pedido' }   (quem está fora da lista)
 import { banco } from './banco.js';
 import { usuarioDoPedido } from './verificar-login.mjs';
 import { ehAdmin, normalizarEmail, situacao } from './acesso.js';
@@ -71,7 +72,21 @@ const ROTAS = {
     const { id: _id, ...publico } = eu;
     responder(res, 200, publico);
   },
+  // Pedir de novo não duplica nem muda a data: o pedido fica na fila uma vez só.
+  'POST pedir-acesso': async (_req, res, db, eu) => {
+    if (eu.acesso === 'liberado') return responder(res, 200, { acesso: 'liberado' });
+    await db.query(
+      'INSERT INTO pedidos_acesso (email, nome) VALUES ($1, $2) ON CONFLICT (email) DO NOTHING',
+      [eu.email, eu.nome],
+    );
+    responder(res, 200, { acesso: 'pedido' });
+  },
 };
+
+/** Para as rotas do app em si: só quem está liberado passa. */
+export function exigirLiberado(eu) {
+  if (eu.acesso !== 'liberado') throw new Erro(403, 'o eopix é fechado: peça acesso ao Fabio');
+}
 
 export async function tratar(req, res) {
   try {

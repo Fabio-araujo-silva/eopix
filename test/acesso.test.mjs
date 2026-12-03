@@ -42,6 +42,25 @@ test('admin entra liberado; desconhecido entra fechado', async () => {
   assert.equal(ana.corpo.admin, false);
 });
 
+test('quem está fora pede acesso uma vez só', async () => {
+  const bia = token('bia@exemplo.com');
+  const p1 = await s.api('pedir-acesso', { metodo: 'POST', tk: bia });
+  assert.deepEqual(p1.corpo, { acesso: 'pedido' });
+  const antes = await s.sql("SELECT pedido_em FROM pedidos_acesso WHERE email = 'bia@exemplo.com'");
+  await s.api('pedir-acesso', { metodo: 'POST', tk: bia });
+  const depois = await s.sql("SELECT pedido_em FROM pedidos_acesso WHERE email = 'bia@exemplo.com'");
+  assert.equal(depois.rows.length, 1);
+  assert.deepEqual(depois.rows[0].pedido_em, antes.rows[0].pedido_em);
+  assert.equal((await s.api('eu', { tk: bia })).corpo.acesso, 'pedido');
+});
+
+test('admin não entra na fila de pedidos', async () => {
+  const r = await s.api('pedir-acesso', { metodo: 'POST', tk: token('admin@exemplo.com') });
+  assert.deepEqual(r.corpo, { acesso: 'liberado' });
+  const n = await s.sql("SELECT count(*)::int AS n FROM pedidos_acesso WHERE email = 'admin@exemplo.com'");
+  assert.equal(n.rows[0].n, 0);
+});
+
 test('saúde responde com o banco', async () => {
   const r = await s.api('saude');
   assert.deepEqual(r.corpo, { ok: true, banco: true });
