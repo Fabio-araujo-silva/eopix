@@ -36,6 +36,19 @@ regra muda, a data e o motivo ficam registrados.
 | Liberar antes de a pessoa entrar | Pode: o e-mail entra na lista e vale no primeiro login. |
 | O que o admin vê | Como no Pierre: só e-mails, pedidos e último uso. Nenhuma tela mostra gasto de outra pessoa. A página `/privacidade` explica isso. |
 
+## O "+" e as categorias (03/12/2026)
+
+| Regra | Decisão |
+|---|---|
+| O que um lançamento guarda | Valor em centavos (maior que zero), descrição (até 70 caracteres), categoria, data **e hora** (a hora alimenta os hábitos) e, opcional, a forma de pagamento. |
+| Data | Começa em "agora". Não pode ser no futuro. |
+| Categorias | 12 grupos fixos (como o Pierre, batendo com o que vem do banco) + categorias próprias dentro deles, ex.: "Pão de queijo" em Alimentação. |
+| Escolha × essencial | Cada grupo já vem marcado (Lazer = escolha, Mercado = essencial). Você troca quando quiser, no grupo ou numa categoria sua. Só gasto de **escolha** entra na mesada do dia. |
+| Forma de pagamento | Pix, débito, crédito ou dinheiro. Opcional. O + já sugere a última usada naquela categoria. Serve pra casar com o banco depois. |
+| Apagar | Some da tela na hora, com 5 s de "desfazer". No banco fica marcado como apagado por 30 dias e depois some de vez. |
+| Repetir o envio | Cada lançamento nasce com um identificador no aparelho: mandar de novo (rede ruim) não duplica. |
+| Apagar uma categoria sua | Os lançamentos dela ficam no grupo; nada some. |
+
 ## Publicação (03/12/2026)
 
 - Repositório público. Subdomínio `eopix-fabio-araujo.vercel.app` na vitrine.
