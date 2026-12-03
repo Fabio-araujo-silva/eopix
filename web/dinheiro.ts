@@ -33,3 +33,20 @@ export function paraCampoDataHora(d: Date): string {
 
 /** Do campo (horário de São Paulo, UTC-3 o ano todo desde 2019) pra ISO. */
 export const doCampoDataHora = (v: string) => new Date(`${v}:00-03:00`).toISOString();
+
+/** 960 → "16h", 970 → "16h10". */
+export function horaDeMinutos(m: number) {
+  const h = Math.floor(m / 60);
+  const min = m % 60;
+  return min ? `${h}h${String(min).padStart(2, '0')}` : `${h}h`;
+}
+
+/** Valor do <input type="time"> ↔ minutos. */
+export const minutosDoCampo = (v: string) => (/^\d{2}:\d{2}$/.test(v) ? Number(v.slice(0, 2)) * 60 + Number(v.slice(3)) : null);
+export const campoDeMinutos = (m: number | null) => (m === null ? '' : `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`);
+
+/** "Bom dia" das 5h ao meio-dia, "boa tarde" até as 18h, "boa noite" no resto (relógio de SP). */
+export function saudacao(agora = new Date()) {
+  const h = Number(new Intl.DateTimeFormat('en-GB', { timeZone: FUSO, hour: '2-digit', hourCycle: 'h23' }).format(agora));
+  return h >= 5 && h < 12 ? 'Bom dia' : h >= 12 && h < 18 ? 'Boa tarde' : 'Boa noite';
+}

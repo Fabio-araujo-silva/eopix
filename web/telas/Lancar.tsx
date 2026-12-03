@@ -6,6 +6,8 @@ import { centavosDigitados, doCampoDataHora, paraCampoDataHora, reais } from '..
 type Props = {
   cats: Categorias;
   inicial?: Lancamento;
+  /** lançamento novo já preenchido (um hábito que ainda não tem valor de sempre) */
+  preencher?: { descricao: string; categoriaId: number | null; grupo: string; valorCentavos?: number | null };
   aoSalvar: (l: NovoLancamento) => Promise<unknown>;
   aoApagar?: (id: string) => void;
   aoCriarCategoria: () => Promise<unknown>;
@@ -15,11 +17,17 @@ type Props = {
 type Escolha = { categoriaId: number | null; grupo: string } | null;
 
 /** A folha do +: valor, o que foi, categoria, pagamento (opcional) e quando. */
-export function Lancar({ cats, inicial, aoSalvar, aoApagar, aoCriarCategoria, aoFechar }: Props) {
-  const [valor, setValor] = useState(inicial?.valorCentavos ?? 0);
-  const [descricao, setDescricao] = useState(inicial?.descricao ?? '');
-  const [escolha, setEscolha] = useState<Escolha>(inicial ? { categoriaId: inicial.categoriaId, grupo: inicial.grupo } : null);
-  const [pagamento, setPagamento] = useState<Pagamento | null>(inicial?.pagamento ?? null);
+export function Lancar({ cats, inicial, preencher, aoSalvar, aoApagar, aoCriarCategoria, aoFechar }: Props) {
+  const base = inicial ?? preencher;
+  const [valor, setValor] = useState(base?.valorCentavos ?? 0);
+  const [descricao, setDescricao] = useState(base?.descricao ?? '');
+  const [escolha, setEscolha] = useState<Escolha>(base ? { categoriaId: base.categoriaId, grupo: base.grupo } : null);
+  const [pagamento, setPagamento] = useState<Pagamento | null>(() => {
+    if (inicial) return inicial.pagamento;
+    if (!preencher) return null;
+    const cat = cats.categorias.find((c) => c.id === preencher.categoriaId);
+    return (cat ?? cats.grupos.find((g) => g.id === preencher.grupo))?.ultimoPagamento ?? null;
+  });
   const [quando, setQuando] = useState(paraCampoDataHora(inicial ? new Date(inicial.quando) : new Date()));
   const [salvando, setSalvando] = useState(false);
   const [falha, setFalha] = useState<string | null>(null);
@@ -64,6 +72,7 @@ export function Lancar({ cats, inicial, aoSalvar, aoApagar, aoCriarCategoria, ao
         grupo: escolha.grupo,
         pagamento,
         quando: doCampoDataHora(quando),
+        ...(preencher && !inicial ? { origem: 'habito' as const } : {}),
       });
       aoFechar();
     } catch (e) {
