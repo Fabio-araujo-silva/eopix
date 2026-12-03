@@ -13,6 +13,7 @@ import { banco } from './banco.js';
 import { Erro, casarRota, lerJson, responder } from './http.js';
 import { usuarioDoPedido } from './verificar-login.mjs';
 import { admins, ehAdmin, emailValido, normalizarEmail, situacao } from './acesso.js';
+import { ROTAS_CATEGORIAS } from './categorias.js';
 
 const APP = () => process.env.EOPIX_ORIGEM || 'https://eopix-fabio-araujo.vercel.app';
 
@@ -97,6 +98,14 @@ const ROTAS = {
     responder(res, 200, { ok: true });
   },
 };
+
+// Rotas do app em si: só quem está liberado na allowlist.
+for (const [chave, fn] of Object.entries({ ...ROTAS_CATEGORIAS })) {
+  ROTAS[chave] = (req, res, db, eu, ...resto) => {
+    exigirLiberado(eu);
+    return fn(req, res, db, eu, ...resto);
+  };
+}
 
 function exigirAdmin(eu) {
   if (!eu.admin) throw new Erro(403, 'só o admin');

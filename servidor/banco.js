@@ -28,6 +28,43 @@ CREATE TABLE IF NOT EXISTS pedidos_acesso (
   nome TEXT,
   pedido_em TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- Troca de escolha/essencial de um grupo fixo, só pra essa pessoa.
+CREATE TABLE IF NOT EXISTS grupos_usuario (
+  usuario_id INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+  grupo TEXT NOT NULL,
+  tipo TEXT NOT NULL CHECK (tipo IN ('escolha', 'essencial')),
+  PRIMARY KEY (usuario_id, grupo)
+);
+
+-- Categorias próprias, dentro de um grupo fixo. tipo NULL = igual ao do grupo.
+CREATE TABLE IF NOT EXISTS categorias (
+  id SERIAL PRIMARY KEY,
+  usuario_id INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+  grupo TEXT NOT NULL,
+  nome TEXT NOT NULL,
+  tipo TEXT CHECK (tipo IN ('escolha', 'essencial')),
+  criado_em TIMESTAMPTZ NOT NULL DEFAULT now(),
+  apagada_em TIMESTAMPTZ
+);
+CREATE UNIQUE INDEX IF NOT EXISTS categorias_nome ON categorias(usuario_id, lower(nome)) WHERE apagada_em IS NULL;
+
+-- Cada gasto. O id nasce no aparelho: reenviar não duplica.
+CREATE TABLE IF NOT EXISTS lancamentos (
+  id TEXT PRIMARY KEY,
+  usuario_id INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+  valor_centavos BIGINT NOT NULL CHECK (valor_centavos > 0),
+  descricao TEXT NOT NULL,
+  grupo TEXT NOT NULL,
+  categoria_id INTEGER REFERENCES categorias(id),
+  quando TIMESTAMPTZ NOT NULL,
+  pagamento TEXT CHECK (pagamento IN ('pix', 'debito', 'credito', 'dinheiro')),
+  origem TEXT NOT NULL DEFAULT 'manual',
+  criado_em TIMESTAMPTZ NOT NULL DEFAULT now(),
+  atualizado_em TIMESTAMPTZ NOT NULL DEFAULT now(),
+  apagado_em TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS lancamentos_usuario_quando ON lancamentos(usuario_id, quando DESC);
 `;
 
 let pool = null;
