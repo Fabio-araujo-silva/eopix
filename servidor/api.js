@@ -3,6 +3,7 @@
 //   GET  /api/saude
 //   GET  /api/eu       → { email, nome, foto, admin, acesso: 'liberado' | 'pedido' | 'fechado' }
 //   POST /api/pedir-acesso   → { acesso: 'pedido' }   (quem está fora da lista)
+//   PUT  /api/perfil  { tetoEscolhaCentavos?: número | null, comecou?: true }   (só liberado)
 //
 // Só admin (nunca mostra gasto de ninguém, só e-mails, pedidos e último uso):
 //   GET  /api/admin          → { admins, pessoas: [{ email, nome, adicionado_em, ultimo_acesso }], pedidos: [{ email, nome, pedido_em }] }
@@ -14,7 +15,8 @@ import { Erro, casarRota, lerJson, responder } from './http.js';
 import { usuarioDoPedido } from './verificar-login.mjs';
 import { admins, ehAdmin, emailValido, normalizarEmail, situacao } from './acesso.js';
 import { ROTAS_CATEGORIAS } from './categorias.js';
-import { ROTAS_LANCAMENTOS } from './lancamentos.js';
+import { ROTAS_LANCAMENTOS, VALOR_MAX } from './lancamentos.js';
+import { ROTAS_HABITOS } from './habitos.js';
 
 const APP = () => process.env.EOPIX_ORIGEM || 'https://eopix-fabio-araujo.vercel.app';
 
@@ -30,7 +32,7 @@ export async function pessoa(req, db) {
   const r = await db.query(
     `INSERT INTO usuarios (sub, email, nome, foto) VALUES ($1, $2, $3, $4)
      ON CONFLICT (sub) DO UPDATE SET email = EXCLUDED.email, nome = EXCLUDED.nome, foto = EXCLUDED.foto, ultimo_acesso = now()
-     RETURNING id`,
+     RETURNING id, comecou_em, teto_escolha_centavos`,
     [u.sub, email, u.nome ?? null, u.foto ?? null],
   );
   const [lista, pedido] = await Promise.all([
@@ -45,6 +47,8 @@ export async function pessoa(req, db) {
     foto: u.foto ?? null,
     admin,
     acesso: situacao({ admin, naLista: !!lista.rows[0], pediu: !!pedido.rows[0] }),
+    comecou: !!r.rows[0].comecou_em,
+    tetoEscolhaCentavos: r.rows[0].teto_escolha_centavos,
   };
 }
 
@@ -61,6 +65,18 @@ const ROTAS = {
       [eu.email, eu.nome],
     );
     responder(res, 200, { acesso: 'pedido' });
+  },
+
+  'PUT perfil': async (req, res, db, eu) => {
+    exigirLiberado(eu);
+    const c = await lerJson(req);
+    if ('tetoEscolhaCentavos' in c) {
+      const t = c.tetoEscolhaCentavos;
+      if (t !== null && (!Number.isInteger(t) || t <= 0 || t > VALOR_MAX)) throw new Erro(400, 'o teto tem que ser maior que zero');
+      await db.query('UPDATE usuarios SET teto_escolha_centavos = $1 WHERE id = $2', [t, eu.id]);
+    }
+    if (c.comecou === true) await db.query('UPDATE usuarios SET comecou_em = coalesce(comecou_em, now()) WHERE id = $1', [eu.id]);
+    responder(res, 200, { ok: true });
   },
 
   'GET admin': async (_req, res, db, eu) => {
@@ -101,7 +117,7 @@ const ROTAS = {
 };
 
 // Rotas do app em si: só quem está liberado na allowlist.
-for (const [chave, fn] of Object.entries({ ...ROTAS_CATEGORIAS, ...ROTAS_LANCAMENTOS })) {
+for (const [chave, fn] of Object.entries({ ...ROTAS_CATEGORIAS, ...ROTAS_LANCAMENTOS, ...ROTAS_HABITOS })) {
   ROTAS[chave] = (req, res, db, eu, ...resto) => {
     exigirLiberado(eu);
     return fn(req, res, db, eu, ...resto);

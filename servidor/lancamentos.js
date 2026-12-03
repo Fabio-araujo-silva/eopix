@@ -2,7 +2,7 @@
 //
 //   GET    /api/lancamentos?de=AAAA-MM-DD&ate=AAAA-MM-DD   (padrão: o mês atual, no fuso de São Paulo)
 //          → { de, ate, lancamentos, totais: { total, escolha, essencial, porGrupo, porCategoria } }
-//   PUT    /api/lancamentos/:id   { valorCentavos, descricao, quando, categoriaId? | grupo?, pagamento? }
+//   PUT    /api/lancamentos/:id   { valorCentavos, descricao, quando, categoriaId? | grupo?, pagamento?, origem? }
 //          cria ou edita; o id nasce no aparelho, então reenviar não duplica
 //   DELETE /api/lancamentos/:id   some na hora (fica 30 dias guardado pro "desfazer")
 //   POST   /api/lancamentos/:id/restaurar
@@ -11,6 +11,7 @@ import { grupoExiste, gruposDoUsuario, tipoEfetivo } from './categorias.js';
 
 export const FUSO = 'America/Sao_Paulo';
 export const PAGAMENTOS = ['pix', 'debito', 'credito', 'dinheiro'];
+export const ORIGENS = ['manual', 'habito']; // 'habito' = o + de 1 toque
 export const DESCRICAO_MAX = 70;
 export const VALOR_MAX = 100_000_000; // R$ 1 milhão: acima disso é erro de digitação
 export const DIAS_GUARDADO = 30;
@@ -21,7 +22,7 @@ const DIA = /^\d{4}-\d{2}-\d{2}$/;
 
 /** AAAA-MM-DD do instante, no fuso de São Paulo. */
 export function diaEmSP(instante = new Date()) {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: FUSO }).format(instante);
+  return new Intl.DateTimeFormat('en-CA', { timeZone: FUSO }).format(new Date(instante));
 }
 
 /** Período pedido, ou o mês atual. Datas em São Paulo, ambas inclusivas. */
@@ -51,7 +52,9 @@ export function validarLancamento(corpo, agora = new Date()) {
   const categoriaId = corpo.categoriaId ?? null;
   if (categoriaId !== null && (!Number.isInteger(categoriaId) || categoriaId <= 0)) throw new Erro(400, 'categoria inválida');
   if (categoriaId === null && !grupoExiste(corpo.grupo)) throw new Erro(400, 'escolha a categoria');
-  return { valorCentavos: valor, descricao, quando, pagamento, categoriaId, grupo: categoriaId === null ? corpo.grupo : null };
+  const origem = corpo.origem ?? 'manual';
+  if (!ORIGENS.includes(origem)) throw new Erro(400, 'origem desconhecida');
+  return { valorCentavos: valor, descricao, quando, pagamento, categoriaId, grupo: categoriaId === null ? corpo.grupo : null, origem };
 }
 
 const publico = (l) => ({
@@ -110,14 +113,14 @@ export const ROTAS_LANCAMENTOS = {
       grupo = c.rows[0].grupo;
     }
     const r = await db.query(
-      `INSERT INTO lancamentos (id, usuario_id, valor_centavos, descricao, grupo, categoria_id, quando, pagamento)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+      `INSERT INTO lancamentos (id, usuario_id, valor_centavos, descricao, grupo, categoria_id, quando, pagamento, origem)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
        ON CONFLICT (id) DO UPDATE SET valor_centavos = EXCLUDED.valor_centavos, descricao = EXCLUDED.descricao,
          grupo = EXCLUDED.grupo, categoria_id = EXCLUDED.categoria_id, quando = EXCLUDED.quando,
          pagamento = EXCLUDED.pagamento, atualizado_em = now()
        WHERE lancamentos.usuario_id = EXCLUDED.usuario_id
        RETURNING id, valor_centavos, descricao, grupo, categoria_id, quando, pagamento, origem`,
-      [id, eu.id, l.valorCentavos, l.descricao, grupo, l.categoriaId, l.quando, l.pagamento],
+      [id, eu.id, l.valorCentavos, l.descricao, grupo, l.categoriaId, l.quando, l.pagamento, l.origem],
     );
     if (!r.rows[0]) throw new Erro(404, 'lançamento não encontrado');
     responder(res, 200, { lancamento: publico(r.rows[0]) });

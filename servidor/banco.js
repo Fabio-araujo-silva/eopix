@@ -65,6 +65,36 @@ CREATE TABLE IF NOT EXISTS lancamentos (
   apagado_em TIMESTAMPTZ
 );
 CREATE INDEX IF NOT EXISTS lancamentos_usuario_quando ON lancamentos(usuario_id, quando DESC);
+
+-- Primeira entrada e teto do mês pra gasto de escolha (NULL = ainda não sei).
+ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS comecou_em TIMESTAMPTZ;
+ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS teto_escolha_centavos BIGINT CHECK (teto_escolha_centavos > 0);
+
+-- Hábitos: de uma categoria sua ou de um grupo fixo. Hora e valor informados valem até haver dado.
+CREATE TABLE IF NOT EXISTS habitos (
+  id SERIAL PRIMARY KEY,
+  usuario_id INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+  nome TEXT NOT NULL,
+  grupo TEXT NOT NULL,
+  categoria_id INTEGER REFERENCES categorias(id),
+  hora_minutos SMALLINT CHECK (hora_minutos BETWEEN 0 AND 1439),
+  valor_centavos BIGINT CHECK (valor_centavos > 0),
+  meta_semana SMALLINT CHECK (meta_semana BETWEEN 1 AND 21),
+  origem TEXT NOT NULL CHECK (origem IN ('detectado', 'cadastrado')),
+  pausado_em TIMESTAMPTZ,
+  encerrado_em TIMESTAMPTZ,
+  criado_em TIMESTAMPTZ NOT NULL DEFAULT now(),
+  atualizado_em TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS habitos_chave ON habitos(usuario_id, (coalesce('c' || categoria_id, 'g' || grupo))) WHERE encerrado_em IS NULL;
+
+-- "Foi só uma vez": o app não pergunta de novo por um tempo.
+CREATE TABLE IF NOT EXISTS habitos_recusados (
+  usuario_id INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+  chave TEXT NOT NULL,
+  recusado_em TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (usuario_id, chave)
+);
 `;
 
 let pool = null;
