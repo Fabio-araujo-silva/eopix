@@ -26,3 +26,25 @@ body { margin: 0; min-height: 100dvh; }
 .centro { display: flex; flex-direction: column; justify-content: center; gap: 12px; }
 .marca { font-size: 40px; letter-spacing: -0.03em; margin: 0; }
 .apoio { color: var(--apoio); margin: 0; line-height: 1.5; }
+
+.marca.pequena { font-size: 20px; font-weight: 700; }
+.topo { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+.link { color: var(--destaque); text-decoration: none; font-size: 15px; }
+.link:hover { text-decoration: underline; }
+.aviso { color: var(--perigo); margin: 0; font-size: 14px; }
+
+.botao {
+  appearance: none;
+  border: 1px solid var(--borda);
+  background: var(--superficie);
+  color: var(--texto);
+  font: inherit;
+  font-weight: 600;
+  padding: 14px 18px;
+  border-radius: var(--raio);
+  cursor: pointer;
+  min-height: 48px;
+}
+.botao:disabled { opacity: 0.5; cursor: default; }
+.botao.principal { background: var(--destaque); color: #0b1a10; border-color: transparent; }
+.botao.pequeno { min-height: 36px; padding: 8px 12px; font-size: 14px; }
