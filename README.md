@@ -22,9 +22,12 @@ Sem `DATABASE_URL`, o banco local é um PGlite gravado em `.dados/`.
 
 | Caminho | O que é |
 |---|---|
-| `web/` | O app (React + Vite). `conta.ts` fala com o login da vitrine e com a API. |
+| `web/` | O app (React + Vite). `conta.ts` fala com o login da vitrine e com a API; `dados.ts` guarda lançamentos e categorias com escrita otimista; `telas/` tem cada tela. |
 | `servidor/api.js` | A API inteira; `api/rota.js` é a função da Vercel que chama ela. |
 | `servidor/acesso.js` | Regras de quem entra (allowlist, admin, pedidos). |
+| `servidor/categorias.js` | Os 12 grupos fixos (escolha/essencial) e as categorias de cada pessoa. |
+| `servidor/lancamentos.js` | O "+": gravar, listar o mês com as somas, apagar com desfazer. |
+| `servidor/http.js` | Erro, resposta JSON, leitura do corpo e rotas com parâmetros. |
 | `servidor/banco.js` | Postgres e migração. |
 | `servidor/verificar-login.mjs` | Confere o token do login com Google da vitrine. |
 | `test/` | Testes da API contra Postgres em memória. |
