@@ -15,7 +15,17 @@ declare global {
 }
 
 export type Acesso = 'liberado' | 'pedido' | 'fechado';
-export type Eu = { email: string; nome: string | null; foto: string | null; admin: boolean; acesso: Acesso };
+export type Eu = {
+  email: string;
+  nome: string | null;
+  foto: string | null;
+  admin: boolean;
+  acesso: Acesso;
+  /** já passou pela primeira entrada (ou pulou) */
+  comecou: boolean;
+  /** quanto quer gastar de escolha no mês; null = ainda não sabe */
+  tetoEscolhaCentavos: number | null;
+};
 
 export const login = {
   disponivel: () => !!window.FaLogin,

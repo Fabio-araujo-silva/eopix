@@ -5,6 +5,7 @@ import { Admin } from './telas/Admin';
 import { Privacidade } from './telas/Privacidade';
 import { Inicio } from './telas/Inicio';
 import { TelaCategorias } from './telas/TelaCategorias';
+import { Comecar } from './telas/Comecar';
 
 type Estado =
   | { tipo: 'carregando' }
@@ -47,6 +48,10 @@ function Conta() {
   if (eu.acesso !== 'liberado') return <Fechado eu={eu} aoPedir={(novo) => setEstado({ tipo: 'ok', eu: novo })} />;
   if (location.pathname === '/admin' && eu.admin) return <Admin />;
   if (location.pathname === '/categorias') return <TelaCategorias />;
+  if (!eu.comecou || location.pathname === '/comecar') {
+    if (location.pathname !== '/comecar') history.replaceState(null, '', '/comecar');
+    return <Comecar eu={eu} aoConcluir={(teto) => setEstado({ tipo: 'ok', eu: { ...eu, comecou: true, tetoEscolhaCentavos: teto ?? eu.tetoEscolhaCentavos } })} />;
+  }
 
   return <Inicio eu={eu} aoSair={() => { login.sair(); setEstado({ tipo: 'sem-login' }); }} />;
 }
