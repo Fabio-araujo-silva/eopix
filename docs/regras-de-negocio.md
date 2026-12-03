@@ -49,6 +49,22 @@ regra muda, a data e o motivo ficam registrados.
 | Repetir o envio | Cada lançamento nasce com um identificador no aparelho: mandar de novo (rede ruim) não duplica. |
 | Apagar uma categoria sua | Os lançamentos dela ficam no grupo; nada some. |
 
+## Hábitos e primeira entrada (03/12/2026)
+
+| Regra | Decisão |
+|---|---|
+| Como nasce um hábito | O app detecta sozinho: a mesma categoria 3 vezes ou mais em 2 semanas, perto da mesma hora. Ele pergunta "virou hábito?" e você confirma ou recusa. |
+| Hábito que você já conhece | Dá pra cadastrar na primeira entrada (e depois), sem esperar 2 semanas. |
+| O + de 1 toque | Aparece de 1 h antes a 1 h depois do horário típico do hábito. Um toque grava direto com o valor de sempre (a mediana) e mostra "desfazer" por 5 s; pra mudar o valor, toque no gasto depois. |
+| Meta de um hábito | Em **vezes por semana** ("até 3 sorvetes por semana"). O valor vem da mediana. É opcional. |
+| Primeira entrada | Um passo a passo curto: hábitos que você já sabe, revisar escolha × essencial, quanto pode gastar de escolha no mês e as metas dos hábitos. Tudo pulável. |
+| "3 vezes" conta dias | Três cafés no mesmo dia não são hábito: são 3 **dias diferentes** em 2 semanas, a até 1 h da mesma hora. |
+| Hora e valor de sempre | Saem dos seus lançamentos: a hora é a mediana das vezes que caíram juntas (com 3 ou mais); o valor é a mediana das últimas 10 vezes. O que você informou na primeira entrada só vale enquanto não há dado. |
+| "Foi só uma vez" | O app não pergunta de novo sobre aquela categoria por 30 dias. |
+| Hábito que você cadastra | Vira uma categoria sua (ou usa a que já tem o mesmo nome), e é nela que o 1 toque lança. |
+| Semana da meta | De segunda a domingo, no fuso de São Paulo. Passar da meta não fica vermelho: a barra fica cheia e o texto diz quanto passou. |
+| Pausar e encerrar | Pausado some do 1 toque mas fica na lista; encerrado some. Os lançamentos ficam sempre. |
+
 ## Publicação (03/12/2026)
 
 - Repositório público. Subdomínio `eopix-fabio-araujo.vercel.app` na vitrine.
