@@ -60,6 +60,12 @@ test('remover tira o acesso; admin não pode ser removido por aqui', async () =>
   assert.equal(r.status, 409);
 });
 
+test('pedido de quem virou admin some da fila', async () => {
+  await s.sql("INSERT INTO pedidos_acesso (email, nome) VALUES ('admin@exemplo.com', 'admin')");
+  const painel = (await s.api('admin', { tk: ADMIN })).corpo;
+  assert.ok(!painel.pedidos.some((p) => p.email === 'admin@exemplo.com'));
+});
+
 test('e-mail inválido é recusado', async () => {
   const r = await s.api('admin/liberar', { metodo: 'POST', tk: ADMIN, json: { email: 'não é email' } });
   assert.equal(r.status, 400);

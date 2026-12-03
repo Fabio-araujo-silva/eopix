@@ -100,7 +100,9 @@ const ROTAS = {
       ),
       db.query('SELECT email, nome, pedido_em FROM pedidos_acesso ORDER BY pedido_em'),
     ]);
-    responder(res, 200, { admins: [...admins()], pessoas: pessoas.rows, pedidos: pedidos.rows });
+    // quem virou admin depois de pedir não fica parado na fila
+    const adm = admins();
+    responder(res, 200, { admins: [...adm], pessoas: pessoas.rows, pedidos: pedidos.rows.filter((p) => !adm.has(p.email)) });
   },
   'POST admin/liberar': async (req, res, db, eu) => {
     exigirAdmin(eu);
