@@ -1,5 +1,6 @@
 // API de verdade + Postgres em memória (PGlite) + tokens assinados como a vitrine assina.
 import http from 'node:http';
+import net from 'node:net';
 import { generateKeyPairSync, sign } from 'node:crypto';
 import { PGlite } from '@electric-sql/pglite';
 import { PGLiteSocketServer } from '@electric-sql/pglite-socket';
@@ -22,10 +23,17 @@ globalThis.fetch = async (url, init) =>
     ? new Response(JSON.stringify({ keys: [{ ...jwk, kid: 'teste', alg: 'EdDSA' }] }))
     : fetchDeVerdade(url, init);
 
+function portaLivre() {
+  return new Promise((ok, erro) => {
+    const t = net.createServer().once('error', erro);
+    t.listen(0, '127.0.0.1', () => { const { port } = t.address(); t.close(() => ok(port)); });
+  });
+}
+
 /** Sobe banco em memória + API. Devolve { api, sql, parar }. */
 export async function subir({ admins = 'admin@exemplo.com' } = {}) {
   const pglite = await PGlite.create();
-  const porta = 16_000 + Math.floor(Math.random() * 2_000);
+  const porta = await portaLivre();
   const socket = new PGLiteSocketServer({ db: pglite, port: porta, maxConnections: 1 });
   await socket.start();
   process.env.DATABASE_URL = `postgres://postgres@127.0.0.1:${porta}/postgres?sslmode=disable`;
