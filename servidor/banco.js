@@ -42,8 +42,21 @@ export function banco() {
     connectionTimeoutMillis: 10_000,
     ssl: /sslmode=disable/.test(process.env.DATABASE_URL) ? false : { rejectUnauthorized: true },
   });
-  pronto ??= pool.query(MIGRACAO).catch((e) => { pronto = null; throw e; });
+  pronto ??= migrar(pool).catch((e) => { pronto = null; throw e; });
   return pronto.then(() => pool);
+}
+
+// Duas funções da Vercel acordando juntas não migram ao mesmo tempo.
+const TRAVA_MIGRACAO = 7_310_001;
+async function migrar(p) {
+  const c = await p.connect();
+  try {
+    await c.query('SELECT pg_advisory_lock($1)', [TRAVA_MIGRACAO]);
+    await c.query(MIGRACAO);
+  } finally {
+    await c.query('SELECT pg_advisory_unlock($1)', [TRAVA_MIGRACAO]).catch(() => {});
+    c.release();
+  }
 }
 
 /** Fecha o pool (testes e servidor local). */
